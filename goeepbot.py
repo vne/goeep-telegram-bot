@@ -103,10 +103,10 @@ class GoeepBot(object):
         devs = users.store.get_by_phone(msg['dest'])
         if devs is None or len(devs) == 0:
             log.error(f"Couldn't find a registered Goeep core for phone number {msg['dest']}")
-            return
+            return False, "not registered"
         if len(devs) > 1:
             log.error(f"More than one registered Goeep core found for phone number {msg['dest']}")
-            return
+            return False, "too many registered"
 
         dev = devs[0]
         msg = f"SMS from: {msg['sender']!s}\n{msg['text']!s}"
