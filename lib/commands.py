@@ -118,7 +118,7 @@ def send_message(bot, update):
         update.message.reply_text(msg)
         return
 
-    text = chunks[2]
+    text = ' '.join(chunks[2:])
     log.debug(f"message: device {device['id']} to {numbers}: text={text}")
 
     msg = {
