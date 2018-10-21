@@ -89,7 +89,7 @@ def send_message(bot, update):
     else:
         for reg in regs:
             log.debug(f"  comparing {reg['id']} with {chunks[0]}")
-            if reg[0] == chunks[0]:
+            if reg['id'] == chunks[0]:
                 device = reg
                 break
     log.debug(f'device is {device!r}')
