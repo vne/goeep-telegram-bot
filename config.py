@@ -3,8 +3,8 @@ import os
 
 PROJECT_ROOT = os.path.abspath(os.path.dirname(os.path.realpath(__file__)))
 
-WEB_LISTEN_IP = str(os.environ.get("GOEEPBOT_LISTEN_IP", '127.0.0.1'))
-WEB_LISTEN_PORT = int(os.environ.get("GOEEPBOT_LISTEN_PORT", 33355))
+WEB_LISTEN_IP = str(os.environ.get("GOEEPBOT_WEB_LISTEN_IP", '127.0.0.1'))
+WEB_LISTEN_PORT = int(os.environ.get("GOEEPBOT_WEB_LISTEN_PORT", 33355))
 
 I18N_DIR = os.path.join(PROJECT_ROOT, 'i18n')
 
