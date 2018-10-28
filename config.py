@@ -27,6 +27,17 @@ USER_DATABASE = os.path.join(PROJECT_ROOT, 'users.sqlite3')
 
 SEND_URL_TEMPLATE = "http://%(host)s:%(port)s/send_message?from=%(sender)s&text=%(text)s"
 
+# for sync to work 2 parameters are mandatory:
+# 1) credentials file
+# 2) Telegram ID
+# Token is created from credentials if absent. Database file can be the default one.
+# GOOGLE_CONTACTS = {
+    # "credentials": str(os.environ.get("GOEEPBOT_GCONTACTS_CREDENTIALS", os.path.join(PROJECT_ROOT, 'gapi_credentials.json'))),
+    # "token": str(os.environ.get("GOEEPBOT_GCONTACTS_TOKEN", os.path.join(PROJECT_ROOT, 'gapi_token.json'))),
+    # "database": str(os.environ.get("GOEEPBOT_GCONTACTS_DATABASE", "contacts.sqlite3")),
+    # "telegram_id": str(os.environ.get("GOEEPBOT_GCONTACTS_TELEGRAM_ID", None)), # must be set to a real Telegram ID value
+# }
+
 try:
     from local_settings import *
 except ImportError:

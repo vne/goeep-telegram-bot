@@ -12,6 +12,7 @@ import telegram.error
 
 import lib.commands as commands
 import lib.users as users
+import lib.contacts as contacts
 import lib.http_server as http_server
 
 try:
@@ -42,6 +43,9 @@ class GoeepBot(object):
         self.updater = Updater(self.cf.API_TOKEN)
         self.setup_handlers()
         users.store.init_db()
+        if hasattr(self.cf, 'GOOGLE_CONTACTS'):
+            contacts.store.init_db()
+            contacts.store.sync()
 
     def setup_handlers(self):
         self.updater.dispatcher.add_error_handler(self.error_handler())
@@ -104,13 +108,20 @@ class GoeepBot(object):
         if devs is None or len(devs) == 0:
             log.error(f"Couldn't find a registered Goeep core for phone number {msg['dest']}")
             return False, "not registered"
-        if len(devs) > 1:
-            log.error(f"More than one registered Goeep core found for phone number {msg['dest']}")
-            return False, "too many registered"
+        log.info(f"Got {len(devs)} registered device(s) for destination phone number {msg['dest']}")
 
-        dev = devs[0]
-        msg = f"SMS from: {msg['sender']!s}\n{msg['text']!s}"
-        self.updater.bot.sendMessage(chat_id=dev['telegram_id'], text=msg)
+        for dev in devs:
+            log.debug(f"processing device={dev!r} message={msg!r}")
+            clist = contacts.store.lookup(msg['sender'], dev['telegram_id'])
+            name = str(msg['sender'])
+            if len(clist) > 0:
+                try:
+                    name = f"{clist[0]['name']} ({clist[0]['phonetype']}, {msg['sender']})"
+                except Exception as e:
+                    log.warning(f"receive_sms_message: error formatting contact {clist[0]!r}")
+
+            msgtext = f"SMS from: {name}\n{msg['text']!s}"
+            self.updater.bot.sendMessage(chat_id=dev['telegram_id'], text=msgtext)
 
         return True, "accepted"
 
