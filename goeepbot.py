@@ -114,7 +114,7 @@ class GoeepBot(object):
             log.debug(f"processing device={dev!r} message={msg!r}")
             clist = contacts.store.lookup(msg['sender'], dev['telegram_id'])
             name = str(msg['sender'])
-            if len(clist) > 0:
+            if clist is not None and len(clist) > 0:
                 try:
                     name = f"{clist[0]['name']} ({clist[0]['phonetype']}, {msg['sender']})"
                 except Exception as e:
