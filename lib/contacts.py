@@ -27,6 +27,7 @@ class ContactStore(object):
         self.cf = cf
         self.dbname = self.cf.GOOGLE_CONTACTS.get('database', DEFAULT_DATABASE_FILE) if hasattr(self.cf, 'GOOGLE_CONTACTS') else DEFAULT_DATABASE_FILE
         self.dbfile = str(os.environ.get("GOEEPBOT_GCONTACTS_DATABASE", os.path.join(self.cf.PROJECT_ROOT, self.dbname)))
+        log.info(f"Using file at {self.dbfile} as contacts database")
 
     @contextmanager
     def cursor(self):
@@ -102,14 +103,18 @@ class ContactStore(object):
                 return None
 
     def lookup(self, phone, tgid):
-        with self.cursor() as cur:
-            cur.execute("""
-                SELECT * FROM contacts WHERE phone = ? and telegram_id = ?
-                """, (phone, tgid))
-            try:
-                return self._map(cur.fetchall())
-            except Exception as e:
-                return None
+        try:
+            with self.cursor() as cur:
+                cur.execute("""
+                    SELECT * FROM contacts WHERE phone = ? and telegram_id = ?
+                    """, (phone, tgid))
+                try:
+                    return self._map(cur.fetchall())
+                except Exception as e:
+                    return None
+        except sqlite3.OperationalError as e:
+            log.error(f"Database lookup error: {e!s}")
+            return None
 
     def add_contact_record(self, contact):
         with self.cursor() as cur:
