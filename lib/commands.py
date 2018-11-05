@@ -6,13 +6,20 @@ import phonenumbers
 from urllib.parse import quote, urlencode
 from telegram import ParseMode, InlineKeyboardButton, InlineKeyboardMarkup
 import telegram.error
+import os
 
 import lib.users as users
+import lib.contacts as contacts
 
 log = logging.getLogger('goeep.cmd')
 gettext.bindtextdomain('goeep', config.I18N_DIR)
 gettext.textdomain('goeep')
 _ = gettext.gettext
+
+STATE_MAIN = 0
+STATE_SYNC_START = 1
+STATE_SYNC_AUTH = 2
+STATE_SYNC_FIN = 3
 
 def start(bot, update):
     update.message.reply_text(_("""
@@ -140,6 +147,51 @@ def send_message(bot, update):
     else:
         update.message.reply_text(_(f"There was an error sending message ({res.status_code}:{res.text})"))
         log.debug(f"Error sending message ({res.status_code}:{res.text})")
+
+
+def sync_start(bot, update, args):
+    tgid = update.message.from_user.id
+    regs = users.store.get_by_id(tgid)
+    if regs is None or len(regs) == 0:
+        update.message.reply_text(_("You have no Goeep cores registered"))
+        return
+    update.message.reply_text(_("Please, send in the contents of the credentials file you've obtained for People API from Google API console"))
+    return STATE_SYNC_START
+
+def sync_auth(bot, update):
+    tgid = update.message.from_user.id
+    regs = users.store.get_by_id(tgid)
+    if regs is None or len(regs) == 0:
+        update.message.reply_text(_("You have no Goeep cores registered"))
+        return
+    authurl = contacts.store.setup_sync_step1(update.message.text, tgid)
+    update.message.reply_text(_("Please use the following URL to authorize bot to sync with your address book: %s. Once you get the code, please send it as a reply." % authurl))
+    return STATE_SYNC_AUTH
+
+def sync_fin(bot, update):
+    tgid = update.message.from_user.id
+    regs = users.store.get_by_id(tgid)
+    if regs is None or len(regs) == 0:
+        update.message.reply_text(_("You have no Goeep cores registered"))
+        return
+
+    msg = contacts.store.setup_sync_step2(update.message.text, tgid)
+    update.message.reply_text(msg)
+
+    return STATE_MAIN
+
+def sync_stop(bot, update, args):
+    tgid = update.message.from_user.id
+    regs = users.store.get_by_id(tgid)
+    if regs is None or len(regs) == 0:
+        update.message.reply_text(_("You have no Goeep cores registered"))
+        return
+
+    contacts.store.stop_sync(tgid)
+
+    update.message.reply_text(_("Contacts synchronization was stopped, access credentials were removed from the database. To start syncing again, use /sync_contacts command."))
+
+
 
 
 def should_send_reply(bot, update):

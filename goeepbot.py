@@ -43,24 +43,36 @@ class GoeepBot(object):
         self.updater = Updater(self.cf.API_TOKEN)
         self.setup_handlers()
         users.store.init_db()
-        if hasattr(self.cf, 'GOOGLE_CONTACTS'):
-            contacts.store.init_db()
-            contacts.store.sync()
+
+        contacts.store.init_db()
+        self.reauth_queue = contacts.store.sync()
 
     def setup_handlers(self):
         self.updater.dispatcher.add_error_handler(self.error_handler())
 
+        main_handlers = [
+            CommandHandler("start", commands.start),
+            CommandHandler("register", commands.register, pass_args=True),
+            CommandHandler("unregister", commands.unregister, pass_args=True),
+            CommandHandler("info", commands.info, pass_args=True),
+            CommandHandler("sync_contacts", commands.sync_start, pass_args=True),
+            CommandHandler("reauth", commands.sync_fin, pass_args=True),
+            CommandHandler("stop_sync", commands.sync_stop, pass_args=True),
+            MessageHandler(Filters.all, commands.send_message),
+            MessageHandler(Filters.command, commands.unknown_command),
+            MessageHandler(Filters.text, commands.unknown_text),
+        ]
+
         conv_handler = ConversationHandler(
-            entry_points=[
-                CommandHandler("start", commands.start),
-                CommandHandler("register", commands.register, pass_args=True),
-                CommandHandler("unregister", commands.unregister, pass_args=True),
-                CommandHandler("info", commands.info, pass_args=True),
-                MessageHandler(Filters.all, commands.send_message),
-                MessageHandler(Filters.command, commands.unknown_command),
-                MessageHandler(Filters.text, commands.unknown_text),
-            ],
+            entry_points=main_handlers,
             states={
+                commands.STATE_MAIN: main_handlers,
+                commands.STATE_SYNC_START: [
+                    MessageHandler(Filters.text, commands.sync_auth)
+                ],
+                commands.STATE_SYNC_AUTH: [
+                    MessageHandler(Filters.text, commands.sync_fin)
+                ]
             },
             fallbacks=[
                 MessageHandler(Filters.command, commands.unknown_command),
@@ -92,6 +104,8 @@ class GoeepBot(object):
             log.info('starting Goeep bot polling')
             self.updater.start_polling()
 
+        self.process_reauth_queue()
+
         log.debug('starting HTTP listener')
         try:
             loop = asyncio.get_event_loop()
@@ -101,6 +115,12 @@ class GoeepBot(object):
         except KeyboardInterrupt:
             print("\nExiting...")
             loop.close()
+
+    def process_reauth_queue(self):
+        for reauth in self.reauth_queue:
+            self.updater.bot.sendMessage(chat_id=reauth['telegram_id'],
+                text="Please, reauthenticate with Google using the following URL to continue to synchronize your address book: %s. Once you obtain the code, please submit it using /reauth command." % reauth['authurl'])
+            log.info(f"{reauth['telegram_id']}: sent reauth request")
 
     def receive_sms_message(self, msg):
         log.debug("got an SMS message")
