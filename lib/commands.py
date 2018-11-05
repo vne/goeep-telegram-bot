@@ -39,6 +39,13 @@ To send an SMS message use the following syntax:
 If you have only one Goeep core registered, <core-id> can be omitted.
 Example (core-id=vodafone):
 vodafone +441234567890 hello, how are you?
+
+Optionally, you can set up synchronization with contacts in your Google account (address book). To do that, you'll need to create credentials with read access to Google People API. Use the following link to start (you must be logged in to the proper Google account first): https://console.developers.google.com/flows/enableapi?apiid=people.googleapis.com&credential=client_key
+
+If you're a first-time user, you'll need to create a new project, then create credentials for People API (choose Other UI in question "Where will you be calling the API from", and "User data" in question "What data will you be accessing"), then click "Create OAuth client ID", and enter arbitrary name for the product. Finally, you'll get a "Download" button. Click it and download a small text file somewhere on your machine.
+
+Now you can set up contacts synchronization. Open the downloaded file in any text editor and copy all its contents. Then use /sync_contacts bot command. It will ask for the contents of the credentials file. Paste what you've just copied and submit. In return, you'll get an authorization link. Click it. You'll be sent to Google and asked whether you'd like to allow access to this bot. If you permit it, you'll get a final access code, which you should copy and send to the bot. If everything's done properly, you'll see a message "OK, contacts were synchronized" and some statistics.
+That's it. Now you'll see contact's name each time a phone number of the incoming SMS message has a match. If you have multiple address book entries with the same phone number, one of them will be used.
         """))
 
 def register(bot, update, args):

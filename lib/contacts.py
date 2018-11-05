@@ -246,7 +246,7 @@ class ContactStore(object):
 
         done, stat = self.sync_single_account(tgid, get_stats=True)
         if done == SYNC_OK:
-            return f"OK, contacts synchronizes. A few numbers: {stat['new']} new contacts, {stat['updated']} updated, {stat['removed']} removed, {stat['uptodate']} up-to-date"
+            return f"OK, your contacts were synchronized. A few numbers: {stat['new']} new contacts, {stat['updated']} updated, {stat['removed']} removed, {stat['uptodate']} up-to-date"
         elif done == SYNC_FAILED:
             return f"Error synchronizing contacts: {stat!s}"
         elif done == SYNC_REAUTH_NEEDED:
