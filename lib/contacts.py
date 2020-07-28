@@ -3,6 +3,7 @@ import googleapiclient
 from googleapiclient.discovery import build
 from httplib2 import Http
 from oauth2client import file, client, tools
+import oauth2client.client
 
 import tempfile
 import logging
@@ -26,6 +27,7 @@ DEFAULT_TOKEN_FILE = 'gapi_token.%s.json'
 SYNC_OK = 0
 SYNC_FAILED = 1
 SYNC_REAUTH_NEEDED = 2
+SYNC_TOKEN_ERROR = 3
 
 class ContactStore(object):
     def __init__(self, cf):
@@ -251,6 +253,8 @@ class ContactStore(object):
             return f"Error synchronizing contacts: {stat!s}"
         elif done == SYNC_REAUTH_NEEDED:
             return f"Weird error: Google says that the token you provided is expired. Please, reauthenticate using {stat!s} and submit the new code using /reauth command."
+        elif done == SYNC_TOKEN_ERROR:
+            return f"Weird error: Google says returns the following error: {stat!s}. That's all I know. Try to initialize contacts sync from the beginning."
 
     def stop_sync(self, tgid):
         creds = self.get_creds(tgid)
@@ -380,6 +384,11 @@ class ContactStore(object):
                 log.error(f"{telegram_id}: got exception from googleapiclient: {e!s}")
                 log.error(f"{telegram_id}: no contacts sync today")
                 return (SYNC_FAILED, "Exception from googleapiclient: %s" % str(e))
+            except oauth2client.client.HttpAccessTokenRefreshError as e:
+                log.error(f"{telegram_id}: got exception from googleapiclient: {e!s}")
+                log.error(f"{telegram_id}: no contacts sync today")
+                return (SYNC_TOKEN_ERROR, "Exception from googleapiclient: %s" % str(e))
+
 
             # fetch existing contacts
             existing = self.get_by_telegram_id(telegram_id)
